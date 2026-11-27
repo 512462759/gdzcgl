@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>固定资产管理系统 · FAMS</title>
+<style>
+:root{
+  --bg:#f5f6fa;--panel:#fff;--line:#e6e8ee;--text:#1f2430;--muted:#7a8194;
+  --primary:#3b6cf6;--primary-d:#2f57c9;--danger:#e5484d;--ok:#18a058;--warn:#f0a020;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+
+/* 侧边栏 */
+.sidebar{width:216px;background:#1e2433;color:#c8cddb;position:fixed;top:0;bottom:0;left:0;
+  display:flex;flex-direction:column;z-index:20}
+.logo{padding:20px 18px;font-size:16px;font-weight:700;color:#fff;letter-spacing:1px;
+  border-bottom:1px solid rgba(255,255,255,.08)}
+.logo span{color:#5b8cff}
+.nav{padding:12px 10px;flex:1;overflow:auto}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;
+  color:#c8cddb;text-decoration:none;cursor:pointer;margin-bottom:2px;font-size:14px;user-select:none}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.active{background:var(--primary);color:#fff}
+.side-foot{padding:12px 18px;font-size:12px;color:#6a7288;border-top:1px solid rgba(255,255,255,.08)}
+
+/* 主区 */
+.main{flex:1;margin-left:216px;display:flex;flex-direction:column;min-width:0}
+.topbar{height:58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;
+  padding:0 20px;gap:12px;position:sticky;top:0;z-index:15}
+.page-title{font-size:16px;font-weight:600}
+.spacer{flex:1}
+.content{padding:20px;flex:1}
+
+/* 通用 */
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .label{color:var(--muted);font-size:13px}
+.stat .value{font-size:23px;font-weight:700;margin-top:8px;letter-spacing:.5px}
+.stat .sub{color:#9aa1b1;font-size:12px;margin-top:6px}
+h3{margin:0 0 14px;font-size:15px;font-weight:600}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;
+  border-radius:8px;border:1px solid #e0e3ea;background:#fff;color:#2c3140;cursor:pointer;
+  font-size:13px;transition:.15s;font-family:inherit;white-space:nowrap}
+.btn:hover{border-color:#c8cfe0;background:#f7f9ff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-d)}
+.btn.danger{color:var(--danger);border-color:#f3c6c7}
+.btn.danger:hover{background:#fff5f5}
+.btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+
+/* 输入 */
+.input{height:34px;padding:0 10px;border:1px solid #dfe3ea;border-radius:8px;font-size:13px;
+  outline:none;font-family:inherit;background:#fff;color:var(--text);min-width:0}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,108,246,.12)}
+textarea.input{height:auto;padding:8px 10px;resize:vertical}
+select.input{cursor:pointer;padding-right:6px}
+
+/* 工具栏 */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.toolbar .grow{flex:1}
+
+/* 表格 */
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eef0f4;white-space:nowrap}
+th{background:#fafbfd;color:#5c6478;font-weight:600;font-size:12.5px;position:sticky;top:0;z-index:2}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f7f9ff}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--primary)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#4a5265}
+.name{font-weight:500}
+.sub{color:#9aa1b1;font-size:12px;margin-top:2px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;line-height:18px}
+.ops{display:flex;gap:6px}
+.empty{padding:50px;text-align:center;color:#9aa1b1}
+
+/* 分页 */
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:10px}
+.pager-info{color:var(--muted);font-size:13px}
+.pager-btns{display:flex;gap:6px}
+
+/* 图表 */
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:120px 1fr 110px;gap:12px;align-items:center;font-size:13px}
+.bar-track{height:10px;background:#eef1f7;border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;transition:width .4s}
+.bar-val{text-align:right;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+
+.donut-wrap{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.donut{width:150px;height:150px;border-radius:50%;position:relative;flex:none}
+.donut-hole{position:absolute;inset:26px;background:#fff;border-radius:50%;display:flex;
+  flex-direction:column;align-items:center;justify-content:center}
+.donut-num{font-size:22px;font-weight:700}
+.donut-label{font-size:12px;color:var(--muted);margin-top:2px}
+.legend{display:flex;flex-direction:column;gap:9px;font-size:13px}
+.legend-item{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:3px;flex:none}
+.legend-val{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;padding-left:18px}
+
+/* 弹窗 */
+#modalRoot .mask{position:fixed;inset:0;background:rgba(20,24,35,.45);display:flex;align-items:center;
+  justify-content:center;z-index:100;padding:20px}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:600px;max-height:90vh;
+  display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.22);overflow:hidden}
+.modal.wide{max-width:900px}
+.modal-head{padding:16px 22px;border-bottom:1px solid #eef0f4;font-weight:600;font-size:15px;
+  display:flex;justify-content:space-between;align-items:center}
+.modal-body{padding:20px 22px;overflow:auto}
+.modal-foot{padding:14px 22px;border-top:1px solid #eef0f4;display:flex;justify-content:flex-end;gap:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-item{display:flex;flex-direction:column;gap:6px;min-width:0}
+.form-item.full{grid-column:1/-1}
+.form-item label{font-size:12.5px;color:#5c6478}
+.req{color:var(--danger)}
+
+/* Toast */
+#toastRoot{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:300;
+  display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{padding:10px 20px;border-radius:9px;background:#1f2430;color:#fff;font-size:13px;
+  box-shadow:0 10px 30px rgba(0,0,0,.22);animation:tin .2s ease}
+.toast.ok{background:#18a058}
+.toast.error{background:#e5484d}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* 设置页 */
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 0;border-bottom:1px solid #eef0f4;flex-wrap:wrap}
+.setting-row:last-child{border-bottom:none}
+.setting-row .desc{font-size:12.5px;color:var(--muted);margin-top:3px}
+.setting-row .field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.progress{height:8px;background:#eef1f7;border-radius:6px;overflow:hidden;margin-top:10px}
+.progress > i{display:block;height:100%;background:var(--primary);border-radius:6px;transition:width .3s}
+
+@media (max-width:820px){
+  .sidebar{width:64px}
+  .logo{font-size:0;padding:18px 0;text-align:center}
+  .logo::after{content:"FA";font-size:14px;color:#5b8cff}
+  .nav a{justify-content:center;font-size:0;gap:0;padding:12px 0}
+  .nav a::first-letter{font-size:16px}
+  .side-foot{display:none}
+  .main{margin-left:64px}
+  .form-grid{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:80px 1fr 90px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">固定资产<span>管理</span></div>
+    <nav class="nav" id="nav">
+      <a data-view="dashboard" class="active">📊 仪表盘</a>
+      <a data-view="assets">📦 资产台账</a>
+      <a data-view="categories">🏷️ 分类管理</a>
+      <a data-view="departments">🏢 部门管理</a>
+      <a data-view="stocktake">✅ 资产盘点</a>
+      <a data-view="settings">⚙️ 系统设置</a>
+    </nav>
+    <div class="side-foot">FAMS v1.0 · 本地存储</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="page-title" id="pageTitle">仪表盘</div>
+      <div class="spacer"></div>
+      <div id="topActions" style="display:flex;gap:10px"></div>
+    </header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ============================================================
+ *  固定资产管理系统 FAMS —— 纯前端单文件版
+ *  存储：localStorage（本地） + 可选 REST 云端同步
+ * ============================================================ */
+
+/* ---------------- 基础工具 ---------------- */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+  ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const nowISO = () => new Date().toISOString();
+const money = n => '¥' + (Number(n) || 0).toLocaleString('zh-CN',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+function parseDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function monthsBetween(dateStr, end = new Date()) {
+  const s = parseDate(dateStr);
+  if (!s) return 0;
+  let m = (end.getFullYear() - s.getFullYear()) * 12 + (end.getMonth() - s.getMonth());
+  if (end.getDate() < s.getDate()) m--;
+  return Math.max(0, m);
+}
+function download(content, filename, type = 'application/json') {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function toast(msg, type = 'ok') {
+  const root = $('#toastRoot');
+  const d = document.createElement('div');
+  d.className = 'toast ' + type;
+  d.textContent = msg;
+  root.appendChild(d);
+  setTimeout(() => { d.style.opacity = '0'; d.style.transition = '.3s'; }, 1800);
+  setTimeout(() => d.remove(), 2200);
+}
+
+/* ---------------- 常量 ---------------- */
+const STORE_KEY = 'FAMS_DB_V1';
+const STATUS = {
+  in_use: { label: '在用',   color: '#18a058' },
+  idle:   { label: '闲置',   color: '#8b93a7' },
+  repair: { label: '维修中', color: '#f0a020' },
+  lent:   { label: '借出',   color: '#3b6cf6' },
+  scrap:  { label: '报废',   color: '#e5484d' },
+};
+
+/* ---------------- 数据层 ---------------- */
+let db;
+
+function normalizeDB(d) {
+  d = d || {};
+  d.assets      = Array.isArray(d.assets) ? d.assets : [];
+  d.categories  = Array.isArray(d.categories) ? d.categories : [];
+  d.departments = Array.isArray(d.departments) ? d.departments : [];
+  d.logs        = Array.isArray(d.logs) ? d.logs : [];
+  d.settings    = Object.assign({ pageSize: 10, cloudUrl: '', cloudToken: '' }, d.settings || {});
+  return d;
+}
+
+function seedDB() {
+  const cats = [
+    { id: 'c1', name: '电子设备', code: 'DZ', usefulLife: 3,  residualRate: 0.05 },
+    { id: 'c2', name: '办公家具', code: 'JJ', usefulLife: 5,  residualRate: 0.05 },
+    { id: 'c3', name: '运输工具', code: 'YS', usefulLife: 4,  residualRate: 0.05 },
+    { id: 'c4', name: '机器设备', code: 'JQ', usefulLife: 10, residualRate: 0.05 },
+    { id: 'c5', name: '其他资产', code: 'QT', usefulLife: 5,  residualRate: 0.05 },
+  ];
+  const depts = [
+    { id: 'd1', name: '综合管理部', manager: '张伟' },
+    { id: 'd2', name: '技术研发部', manager: '李强' },
+    { id: 'd3', name: '市场营销部', manager: '王芳' },
+    { id: 'd4', name: '财务部',     manager: '赵敏' },
+  ];
+  const t = nowISO();
+  const assets = [
+    { id: uid(), code: 'DZ-202401-0001', name: '联想 ThinkPad X1 笔记本', categoryId: 'c1', deptId: 'd2',
+      status: 'in_use', spec: 'i7/16G/512G', sn: 'SN202401001', purchaseDate: '2024-01-12',
+      price: 9800, qty: 1, unit: '台', keeper: '李强', location: 'A座3层研发区', remark: '', checkAt: null, createdAt: t, updatedAt: t },
+    { id: uid(), code: 'DZ-202402-0001', name: '戴尔 24 寸显示器', categoryId: 'c1', deptId: 'd2',
+      status: 'in_use', spec: 'U2422H', sn: 'CN0X1', purchaseDate: '2024-02-20',
+      price: 1680, qty: 3, unit: '台', keeper: '李强', location: 'A座3层研发区', remark: '', checkAt: null, createdAt: t, updatedAt: t },
+    { id: uid(), code: 'JJ-202403-0001', name: '人体工学办公椅', categoryId: 'c2', deptId: 'd1',
+      status: 'in_use', spec: 'GM-01', sn: '', purchaseDate: '2024-03-05',
+      price: 850, qty: 10, unit: '把', keeper: '张伟', location: 'A座5层办公区', remark: '', checkAt: null, createdAt: t, updatedAt: t },
+    { id: uid(), code: 'JQ-202309-0001', name: '激光打印机', categoryId: 'c4', deptId: 'd4',
+      status: 'repair', spec: 'HP M405dn', sn: 'HP4050001', purchaseDate: '2023-09-18',
+      price: 3200, qty: 1, unit: '台', keeper: '赵敏', location: 'B座2层财务部', remark: '卡纸待修', checkAt: null, createdAt: t, updatedAt: t },
+    { id: uid(), code: 'YS-202206-0001', name: '商务接待用车', categoryId: 'c3', deptId: 'd3',
+      status: 'lent', spec: '别克GL8', sn: 'LSGKB', purchaseDate: '2022-06-30',
+      price: 268000, qty: 1, unit: '辆', keeper: '王芳', location: '地下车库 B1-08', remark: '', checkAt: null, createdAt: t, updatedAt: t },
+  ];
+  return normalizeDB({ assets, categories: cats, departments: depts, logs: [], settings: { pageSize: 10, cloudUrl: '', cloudToken: '' }, version: 1 });
+}
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.assets)) return normalizeDB(d);
+    }
+  } catch (e) { console.warn('读取本地数据失败', e); }
+  const d = seedDB();
+  localStorage.setItem(STORE_KEY, JSON.stringify(d));
+  return d;
+}
+function saveDB() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+  catch (e) { toast('本地存储写入失败：' + e.message, 'error'); }
+}
+function log(action, target) {
+  db.logs.unshift({ id: uid(), time: nowISO(), action, target });
+  if (db.logs.length > 200) db.logs.length = 200;
+}
+
+/* ---------------- 业务计算 ---------------- */
+const catName  = id => (db.categories.find(c => c.id === id) || {}).name || '-';
+const deptName = id => (db.departments.find(d => d.id === id) || {}).name || '-';
+
+function depInfo(a) {
+  const cat = db.categories.find(c => c.id === a.categoryId) || { usefulLife: 5, residualRate: 0.05 };
+  const life    = Number(a.usefulLife || cat.usefulLife || 5);
+  const resRate = Number(a.residualRate ?? cat.residualRate ?? 0.05);
+  const price   = Number(a.price || 0);
+  const residual  = price * resRate;
+  const totalDep  = Math.max(0, price - residual);
+  const months    = Math.max(1, life * 12);
+  const perMonth  = totalDep / months;
+  const used      = Math.min(months, monthsBetween(a.purchaseDate));
+  const accDep    = Math.min(totalDep, perMonth * used);
+  const net       = Math.max(residual, price - accDep);
+  return { life, resRate, price, residual, perMonth, used, accDep, net };
+}
+
+function genCode(catId) {
+  const cat = db.categories.find(c => c.id === catId);
+  const prefix = (cat && cat.code) ? cat.code : 'ZC';
+  const d = new Date();
+  const ym = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const base = `${prefix}-${ym}-`;
+  const nums = db.assets
+    .filter(a => a.code && a.code.startsWith(base))
+    .map(a => parseInt(a.code.slice(base.length), 10) || 0);
+  const next = (nums.length ? Math.max(...nums) : 0) + 1;
+  return base + String(next).padStart(4, '0');
+}
+
+/* ---------------- 全局状态 ---------------- */
+const state = {
+  view: 'dashboard',
+  q: '',
+  filters: { categoryId: '', deptId: '', status: '' },
+  sort: { key: 'code', dir: 1 },
+  page: 1,
+  selected: new Set(),
+};
+
+/* ---------------- 页面骨架 ---------------- */
+db = loadDB();
+
+function renderNav() {
+  $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.view === state.view));
+}
+const TITLES = {
+  dashboard: '仪表盘', assets: '资产台账', categories: '分类管理',
+  departments: '部门管理', stocktake: '资产盘点', settings: '系统设置',
+};
+
+function render() {
+  renderNav();
+  $('#pageTitle').textContent = TITLES[state.view] || '';
+  const v = $('#view');
+  switch (state.view) {
+    case 'dashboard':   v.innerHTML = dashboardHTML(); $('#topActions').innerHTML = ''; break;
+    case 'assets':      v.innerHTML = assetsHTML();    $('#topActions').innerHTML = ''; bindAssetEvents(); break;
+    case 'categories':  v.innerHTML = categoriesHTML(); break;
+    case 'departments': v.innerHTML = departmentsHTML(); break;
+    case 'stocktake':   v.innerHTML = stocktakeHTML();  break;
+    case 'settings':    v.innerHTML = settingsHTML();   break;
+  }
+}
+
+/* ============================================================
+ *  仪表盘
+ * ============================================================ */
+function dashboardHTML() {
+  const assets = db.assets;
+  const totalQty   = assets.reduce((s, a) => s + Number(a.qty || 1), 0);
+  const totalPrice = assets.reduce((s, a) => s + Number(a.price || 0), 0);
+  const totalNet   = assets.reduce((s, a) => s + depInfo(a).net, 0);
+  const repairCnt  = assets.filter(a => a.status === 'repair').length;
+  const unchecked  = assets.filter(a => !a.checkAt).length;
+
+  // 状态分布
+  const byStatus = Object.keys(STATUS).map(k => ({
+    key: k, label: STATUS[k].label, color: STATUS[k].color,
+    value: assets.filter(a => a.status === k).length,
+  })).filter(x => x.value > 0);
+
+  // 分类分布（按原值）
+  const byCat = db.categories.map(c => {
+    const list = assets.filter(a => a.categoryId === c.id);
+    return { name: c.name, count: list.length, value: list.reduce((s, a) => s + Number(a.price || 0), 0) };
+  }).filter(x => x.count > 0).sort((a, b) => b.value - a.value);
+  const maxCatVal = Math.max(1, ...byCat.map(x => x.value));
+
+  const donutStops = (() => {
+    const sum = byStatus.reduce((s, x) => s + x.value, 0) || 1;
+    let acc = 0;
+    return byStatus.map(x => {
+      const s = acc / sum * 100, e = (acc + x.value) / sum * 100;
+      acc += x.value;
+      return `${x.color} ${s}% ${e}%`;
+    }).join(',');
+  })();
+
+  const recentLogs = db.logs.slice(0, 8);
+
+  return `
+  <div class="grid stats">
+    <div class="stat"><div class="label">资产总数</div><div class="value">${assets.length}</div>
+      <div class="sub">共 ${totalQty} 件（含数量）</div></div>
+    <div class="stat"><div class="label">资产原值</div><div class="value">${money(totalPrice)}</div>
+      <div class="sub">含税购置总额</div></div>
+    <div class="stat"><div class="label">资产净值</div><div class="value">${money(totalNet)}</div>
+      <div class="sub">按直线法计提折旧</div></div>
+    <div class="stat"><div class="label">维修中</div><div class="value" style="color:var(--warn)">${repairCnt}</div>
+      <div class="sub">待盘点资产 ${unchecked} 项</div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.3fr 1fr;margin-top:16px">
+    <div class="card">
+      <h3>分类资产原值分布</h3>
+      ${byCat.length ? `<div class="bars">${byCat.map(c => `
+        <div class="bar-row">
+          <div title="${esc(c.name)}" style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(c.value / maxCatVal * 100).toFixed(1)}%;background:var(--primary)"></div></div>
+          <div class="bar-val">${money(c.value)}</div>
+        </div>`).join('')}</div>` : '<div class="empty">暂无数据</div>'}
+    </div>
+    <div class="card">
+      <h3>资产状态分布</h3>
+      ${byStatus.length ? `
+      <div class="donut-wrap">
+        <div class="donut" style="background:conic-gradient(${donutStops})">
+          <div class="donut-hole"><div class="donut-num">${assets.length}</div><div class="donut-label">项资产</div></div>
+        </div>
+        <div class="legend">
+          ${byStatus.map(s => `<div class="legend-item">
+            <span class="dot" style="background:${s.color}"></span>${s.label}
+            <span class="legend-val">${s.value}</span></div>`).join('')}
+        </div>
+      </div>` : '<div class="empty">暂无数据</div>'}
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>最近操作</h3>
+    ${recentLogs.length ? `<div class="table-wrap"><table>
+      <thead><tr><th style="width:180px">时间</th><th style="width:120px">操作</th><th>对象</th></tr></thead>
+      <tbody>${recentLogs.map(l => `<tr>
+        <td class="mono">${new Date(l.time).toLocaleString('zh-CN')}</td>
+        <td>${esc(l.action)}</td><td>${esc(l.target)}</td></tr>`).join('')}</tbody>
+    </table></div>` : '<div class="empty">暂无操作记录</div>'}
+  </div>`;
+}
+
+/* ============================================================
+ *  资产台账
+ * ============================================================ */
+function optList(list, cur, allLabel) {
+  return `<option value="">${allLabel || '全部'}</option>` +
+    list.map(o => `<option value="${o.id}" ${o.id === cur ? 'selected' : ''}>${esc(o.name)}</option>`).join('');
+}
+
+function assetsHTML() {
+  return `
+  <div class="card">
+    <div class="toolbar">
+      <input class="input" id="q" placeholder="搜索编码 / 名称 / SN / 使用人 / 位置"
+             value="${esc(state.q)}" style="width:250px">
+      <select class="input" id="fCategory">${optList(db.categories, state.filters.categoryId, '全部分类')}</select>
+      <select class="input" id="fDept">${optList(db.departments, state.filters.deptId, '全部部门')}</select>
+      <select class="input" id="fStatus">
+        <option value="">全部状态</option>
+        ${Object.entries(STATUS).map(([k, v]) =>
+          `<option value="${k}" ${state.filters.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+      </select>
+      <div class="grow"></div>
+      <button class="btn primary" data-act="new-asset">＋ 新增资产</button>
+      <button class="btn" data-act="export-csv">导出 CSV</button>
+      <button class="btn danger" data-act="batch-del">批量删除</button>
+    </div>
+    <div id="tableWrap">${assetsTableHTML()}</div>
+  </div>`;
+}
+
+function filteredAssets() {
+  const q = state.q.trim().toLowerCase();
+  let list = db.assets.filter(a => {
+    if (state.filters.categoryId && a.categoryId !== state.filters.categoryId) return false;
+    if (state.filters.deptId && a.deptId !== state.filters.deptId) return false;
+    if (state.filters.status && a.status !== state.filters.status) return false;
+    if (q) {
+      const hay = [a.code, a.name, a.spec, a.sn, a.keeper, a.location, a.remark]
+        .join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const { key, dir } = state.sort;
+  list.sort((x, y) => {
+    let vx, vy;
+    if (key === 'net') { vx = depInfo(x).net; vy = depInfo(y).net; }
+    else { vx = x[key]; vy = y[key]; }
+    if (typeof vx === 'number' && typeof vy === 'number') return (vx - vy) * dir;
+    return String(vx ?? '').localeCompare(String(vy ?? ''), 'zh-CN') * dir;
+  });
+  return list;
+}
+
+function arrow(key) {
+  if (state.sort.key !== key) return '<span style="color:#c8cfe0">⇅</span>';
+  return state.sort.dir === 1 ? '↑' : '↓';
+}
+
+function assetsTableHTML() {
+  const list = filteredAssets();
+  const ps = Math.max(1, Number(db.settings.pageSize) || 10);
+  const pages = Math.max(1, Math.ceil(list.length / ps));
+  if (state.page > pages) state.page = pages;
+  if (state.page < 1) state.page = 1;
+  const start = (state.page - 1) * ps;
+  const rows = list.slice(start, start + ps);
+
+  if (!list.length) {
+    return `<div class="empty">没有符合条件的资产记录</div>`;
+  }
+  const allChecked = rows.length > 0 && rows.every(a => state.selected.has(a.id));
+
+  let html = `<div class="table-wrap"><table><thead><tr>
+    <th style="width:36px"><input type="checkbox" data-act="select-all" ${allChecked ? 'checked' : ''}></th>
+    <th class="sortable" data-act="sort" data-key="code">资产编码 ${arrow('code')}</th>
+    <th class="sortable" data-act="sort" data-key="name">资产名称 ${arrow('name')}</th>
+    <th>分类</th><th>使用部门</th>
+    <th class="sortable" data-act="sort" data-key="keeper">使用人 ${arrow('keeper')}</th>
+    <th class="sortable" data-act="sort" data-key="purchaseDate">购入日期 ${arrow('purchaseDate')}</th>
+    <th class="sortable" data-act="sort" data-key="price" style="text-align:right">原值 ${arrow('price')}</th>
+    <th class="sortable" data-act="sort" data-key="net" style="text-align:right">净值 ${arrow('net')}</th>
+    <th>状态</th><th style="width:130px">操作</th>
+  </tr></thead><tbody>`;
+
+  rows.forEach(a => {
+    const d = depInfo(a);
+    const st = STATUS[a.status] || { label: a.status, color: '#8b93a7' };
+    html += `<tr>
+      <td><input type="checkbox" data-act="select-one" data-id="${a.id}" ${state.selected.has(a.id) ? 'checked' : ''}></td>
+      <td class="mono">${esc(a.code)}</td>
+      <td><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.spec || '')}${a.sn ? ' · ' + esc(a.sn) : ''}</div></td>
+      <td>${esc(catName(a.categoryId))}</td>
+      <td>${esc(deptName(a.deptId))}</td>
+      <td>${esc(a.keeper || '')}</td>
+      <td>${esc(a.purchaseDate || '')}</td>
+      <td class="num">${money(a.price)}</td>
+      <td class="num">${money(d.net)}</td>
+      <td><span class="badge" style="background:${st.color}1a;color:${st.color}">${st.label}</span></td>
+      <td><div class="ops">
+        <button class="btn sm" data-act="edit-asset" data-id="${a.id}">编辑</button>
+        <button class="btn sm danger" data-act="del-asset" data-id="${a.id}">删除</button>
+      </div></td>
+    </tr>`;
+  });
+
+  html += `</tbody></table></div>
+  <div class="pager">
+    <div class="pager-info">共 ${list.length} 条 · 第 ${state.page}/${pages} 页
+      ${state.selected.size ? ` · 已选 ${state.selected.size} 项` : ''}</div>
+    <div class="pager-btns">
+      <button class="btn sm" data-act="page" data-page="1" ${state.page <= 1 ? 'disabled' : ''}>首页</button>
+      <button class="btn sm" data-act="page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>上一页</button>
+      <button class="btn sm" data-act="page" data-page="${state.page + 1}" ${state.page >= pages ? 'disabled' : ''}>下一页</button>
+      <button class="btn sm" data-act="page" data-page="${pages}" ${state.page >= pages ? 'disabled' : ''}>末页</button>
+    </div>
+  </div>`;
+  return html;
+}
+
+function updateTable() {
+  const w = $('#tableWrap');
+  if (w) w.innerHTML = assetsTableHTML();
+}
+
+function bindAssetEvents() {
+  const q = $('#q');
+  if (q) q.addEventListener('input', e => {
+    state.q = e.target.value;
+    state.page = 1;
+    updateTable();
+  });
+  const map = { fCategory: 'categoryId', fDept: 'deptId', fStatus: 'status' };
+  Object.entries(map).forEach(([id, key]) => {
+    const el = $(`#${id}`);
+    if (el) el.addEventListener('change', e => {
+      state.filters[key] = e.target.value;
+      state.page = 1;
+      updateTable();
+    });
+  });
+}
+
+/* ---------------- 资产表单 ---------------- */
+function assetFields() {
+  return [
+    { name: 'code',         label: '资产编码', type: 'text', placeholder: '留空自动生成' },
+    { name: 'name',         label: '资产名称', type: 'text', required: true },
+    { name: 'categoryId',   label: '资产分类', type: 'select',
+      options: db.categories.map(c => ({ value: c.id, label: c.name })) },
+    { name: 'deptId',       label: '使用部门', type: 'select',
+      options: [{ value: '', label: '未分配' }, ...db.departments.map(d => ({ value: d.id, label: d.name }))] },
+    { name: 'status',       label: '资产状态', type: 'select',
+      options: Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v.label })) },
+    { name: 'spec',         label: '规格型号', type: 'text' },
+    { name: 'sn',           label: '序列号 / SN', type: 'text' },
+    { name: 'purchaseDate', label: '购入日期', type: 'date' },
+    { name: 'price',        label: '资产原值（元）', type: 'number', step: '0.01' },
+    { name: 'qty',          label: '数量', type: 'number' },
+    { name: 'unit',         label: '计量单位', type: 'text', placeholder: '台 / 套 / 个' },
+    { name: 'keeper',       label: '使用人', type: 'text' },
+    { name: 'location',     label: '存放地点', type: 'text' },
+    { name: 'remark',       label: '备注', type: 'textarea', full: true },
+  ];
+}
+
+function fieldHTML(f, val) {
+  const v = val ?? f.value ?? '';
+  const attrs = `name="${f.name}" ${f.required ? 'required' : ''}`;
+  switch (f.type) {
+    case 'select':
+      return `<select class="input" ${attrs}>${(f.options || []).map(o =>
+        `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(o.label)}</option>`
+      ).join('')}</select>`;
+    case 'textarea':
+      return `<textarea class="input" rows="2" ${attrs} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''}>${esc(v)}</textarea>`;
+    default:
+      return `<input class="input" type="${f.type || 'text'}" ${attrs}
+        ${f.step ? `step="${f.step}"` : ''} value="${esc(v)}"
+        ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''}>`;
+  }
+}
+
+function readForm(root, fields) {
+  const data = {};
+  fields.forEach(f => {
+    const inp = root.querySelector(`[name="${f.name}"]`);
+    if (!inp) return;
+    let v = inp.value;
+    if (f.type === 'number') v = v === '' ? 0 : Number(v);
+    data[f.name] = v;
+  });
+  return data;
+}
+
+function openAssetForm(a) {
+  const isEdit = !!a;
+  a = a || {
+    code: '', name: '', categoryId: (db.categories[0] || {}).id || '',
+    deptId: '', status: 'in_use', spec: '', sn: '', purchaseDate: todayStr(),
+    price: '', qty: 1, unit: '台', keeper: '', location: '', remark: '',
+  };
+  const fields = assetFields();
+  const body = `<div class="form-grid">${fields.map(f => `
+    <div class="form-item ${f.full ? 'full' : ''}">
+      <label>${f.label}${f.required ? ' <span class="req">*</span>' : ''}</label>
+      ${fieldHTML(f, a[f.name])}
+    </div>`).join('')}</div>`;
+
+  openModal(`
+    <div class="modal-head"><span>${isEdit ? '编辑资产' : '新增资产'}</span>
+      <button class="btn sm" data-act="close-modal">✕</button></div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-foot">
+      <button class="btn" data-act="close-modal">取消</button>
+      <button class="btn primary" data-act="save-asset" data-id="${isEdit ? a.id : ''}">保存</button>
+    </div>`);
+  setTimeout(() => { const n = $('#modalRoot [name="name"]'); if (n && !isEdit) n.focus(); }, 50);
+}
+
+/* ============================================================
+ *  分类管理
+ * ============================================================ */
+function categoriesHTML() {
+  const rows = db.categories.map(c => {
+    const cnt = db.assets.filter(a => a.categoryId === c.id).length;
+    return `<tr>
+      <td class="mono">${esc(c.code || '')}</td>
+      <td class="name">${esc(c.name)}</td>
+      <td>${esc(c.usefulLife)} 年</td>
+      <td>${(Number(c.residualRate) * 100).toFixed(0)}%</td>
+      <td>${cnt}</td>
+      <td><div class="ops">
+        <button class="btn sm" data-act="edit-cat" data-id="${c.id}">编辑</button>
+        <button class="btn sm danger" data-act="del-cat" data-id="${c.id}">删除</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="card">
+    <div class="toolbar">
+      <h3 style="margin:0">资产分类</h3><div class="grow"></div>
+      <button class="btn primary" data-act="new-cat">＋ 新增分类</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>编码前缀</th><th>分类名称</th><th>折旧年限</th><th>残值率</th><th>资产数</th><th style="width:130px">操作</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="empty">暂无分类</td></tr>'}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function openCatForm(c) {
+  const isEdit = !!c;
+  c = c || { name: '', code: '', usefulLife: 5, residualRate: 0.05 };
+  const fields = [
+    { name: 'name',         label: '分类名称', type: 'text', required: true },
+    { name: 'code',         label: '编码前缀', type: 'text', placeholder: '如 DZ' },
+    { name: 'usefulLife',   label: '折旧年限（年）', type: 'number' },
+    { name: 'residualRate', label: '残值率（0~1）', type: 'number', step: '0.01' },
+  ];
+  openModal(`
+    <div class="modal-head"><span>${isEdit ? '编辑分类' : '新增分类'}</span>
+      <button class="btn sm" data-act="close-modal">✕</button></div>
+    <div class="modal-body"><div class="form-grid">
+      ${fields.map(f => `<div class="form-item ${f.full ? 'full' : ''}">
+        <label>${f.label}${f.required ? ' <span class="req">*</span>' : ''}</label>
+        ${fieldHTML(f, c[f.name])}</div>`).join('')}
+    </div></div>
+    <div class="modal-foot">
+      <button class="btn" data-act="close-modal">取消</button>
+      <button class="btn primary" data-act="save-cat" data-id="${isEdit ? c.id : ''}">保存</button>
+    </div>`);
+}
+
+/* ============================================================
+ *  部门管理
+ * ============================================================ */
+function departmentsHTML() {
+  const rows = db.departments.map(d => {
+    const cnt = db.assets.filter(a => a.deptId === d.id).length;
+    return `<tr>
+      <td class="name">${esc(d.name)}</td>
+      <td>${esc(d.manager || '')}</td>
+      <td>${cnt}</td>
+      <td><div class="ops">
+        <button class="btn sm" data-act="edit-dept" data-id="${d.id}">编辑</button>
+        <button class="btn sm danger" data-act="del-dept" data-id="${d.id}">删除</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="card">
+    <div class="toolbar">
+      <h3 style="margin:0">部门管理</h3><div class="grow"></div>
+      <button class="btn primary" data-act="new-dept">＋ 新增部门</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>部门名称</th><th>负责人</th><th>资产数</th><th style="width:130px">操作</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="empty">暂无部门</td></tr>'}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function openDeptForm(d) {
+  const isEdit = !!d;
+  d = d || { name: '', manager: '' };
+  const fields = [
+    { name: 'name',    label: '部门名称', type: 'text', required: true },
+    { name: 'manager', label: '负责人', type: 'text' },
+  ];
+  openModal(`
+    <div class="modal-head"><span>${isEdit ? '编辑部门' : '新增部门'}</span>
+      <button class="btn sm" data-act="close-modal">✕</button></div>
+    <div class="modal-body"><div class="form-grid">
+      ${fields.map(f => `<div class="form-item">
+        <label>${f.label}${f.required ? ' <span class="req">*</span>' : ''}</label>
+        ${fieldHTML(f, d[f.name])}</div>`).join('')}
+    </div></div>
+    <div class="modal-foot">
+      <button class="btn" data-act="close-modal">取消</button>
+      <button class="btn primary" data-act="save-dept" data-id="${isEdit ? d.id : ''}">保存</button>
+    </div>`);
+}
+
+/* ============================================================
+ *  资产盘点
+ * ============================================================ */
+function stocktakeHTML() {
+  const total = db.assets.length;
+  const done = db.assets.filter(a => a.checkAt).length;
+  const pct = total ? (done / total * 100) : 0;
+
+  const list = [...db.assets].sort((a, b) => {
+    const ca = a.checkAt ? 1 : 0, cb = b.checkAt ? 1 : 0;
+    return ca - cb;
+  });
+
+  const rows = list.map(a => `<tr>
+    <td class="mono">${esc(a.code)}</td>
+    <td><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.spec || '')}</div></td>
+    <td>${esc(deptName(a.deptId))}</td>
+    <td>${esc(a.location || '')}</td>
+    <td>${esc(a.keeper || '')}</td>
+    <td>${a.checkAt
+      ? `<span class="badge" style="background:#18a0581a;color:#18a058">已盘 · ${new Date(a.checkAt).toLocaleDateString('zh-CN')}</span>`
+      : `<span class="badge" style="background:#8b93a71a;color:#8b93a7">未盘点</span>`}</td>
+    <td><button class="btn sm ${a.checkAt ? '' : 'primary'}" data-act="toggle-check" data-id="${a.id}">
+      ${a.checkAt ? '撤销' : '标记已盘'}</button></td>
+  </tr>`).join('');
+
+  return `
+  <div class="card">
+    <div class="toolbar">
+      <h3 style="margin:0">盘点进度</h3><div class="grow"></div>
+      <button class="btn" data-act="check-all">全部标记已盘</button>
+      <button class="btn danger" data-act="reset-check">重置盘点</button>
+    </div>
+    <div style="font-size:13px;color:var(--muted)">已盘点 <b style="color:var(--text)">${done}</b> / ${total} 项</div>
+    <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr><th>资产编码</th><th>资产名称</th><th>使用部门</th><th>存放地点</th><th>使用人</th><th>盘点状态</th><th style="width:110px">操作</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" class="empty">暂无资产</td></tr>'}</tbody>
+    </table></div>
+  </div>`;
+}
+
+/* ============================================================
+ *  系统设置
+ * ============================================================ */
+function settingsHTML() {
+  const s = db.settings;
+  return `
+  <div class="card">
+    <h3>通用设置</h3>
+    <div class="setting-row">
+      <div><div>每页显示条数</div><div class="desc">资产台账列表的分页大小</div></div>
+      <div class="field">
+        <select class="input" id="setPageSize">
+          ${[10, 20, 50, 100].map(n => `<option value="${n}" ${Number(s.pageSize) === n ? 'selected' : ''}>${n} 条 / 页</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>数据备份与恢复（本地存储）</h3>
+    <div class="setting-row">
+      <div><div>导出全部数据</div><div class="desc">生成 JSON 备份文件，可用于迁移或归档</div></div>
+      <div class="field"><button class="btn" data-act="export-json">导出 JSON 备份</button></div>
+    </div>
+    <div class="setting-row">
+      <div><div>从备份文件恢复</div><div class="desc">导入将覆盖当前所有数据，请谨慎操作</div></div>
+      <div class="field">
+        <button class="btn" data-act="import-json">选择 JSON 文件导入</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div><div style="color:var(--danger)">清空所有数据</div><div class="desc">恢复到初始示例数据，操作不可撤销</div></div>
+      <div class="field"><button class="btn danger" data-act="reset-db">清空并重置</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>云端同步（可选）</h3>
+    <div class="setting-row">
+      <div><div>云端存储地址（REST 接口 URL）</div>
+        <div class="desc">支持任意 GET / PUT 的 JSON 接口，如自建 API、Cloudflare Worker、Supabase 等</div></div>
+    </div>
+    <div class="setting-row" style="border:none;padding-top:0">
+      <div class="field" style="width:100%;flex-wrap:nowrap">
+        <input class="input" id="cloudUrl" placeholder="https://your-api.com/api/assets"
+               value="${esc(s.cloudUrl || '')}" style="flex:1;min-width:220px">
+        <input class="input" id="cloudToken" placeholder="访问令牌（可选）" type="password"
+               value="${esc(s.cloudToken || '')}" style="width:180px">
+        <button class="btn primary" data-act="cloud-upload">上传到云端</button>
+        <button class="btn" data-act="cloud-download">从云端下载</button>
+      </div>
+    </div>
+    <div class="setting-row" style="border:none">
+      <div class="desc">
+        · <b>上传</b>：PUT 请求，请求体为完整数据 JSON（含 Authorization: Bearer Token 头）<br>
+        · <b>下载</b>：GET 请求，兼容 <code>{"data": {...}}</code> 或直接返回数据对象两种格式<br>
+        · 未配置时系统完全离线运行，所有数据保存在本浏览器 localStorage 中
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+ *  弹窗
+ * ============================================================ */
+function openModal(html, opts = {}) {
+  const root = $('#modalRoot');
+  root.innerHTML = `<div class="mask"><div class="modal ${opts.wide ? 'wide' : ''}">${html}</div></div>`;
+  const mask = root.querySelector('.mask');
+  mask.addEventListener('mousedown', e => {
+    if (e.target === mask && !opts.sticky) closeModal();
+  });
+}
+function closeModal() { $('#modalRoot').innerHTML = ''; }
+
+/* ============================================================
+ *  事件总入口
+ * ============================================================ */
+document.addEventListener('click', async e => {
+  const navA = e.target.closest('#nav a');
+  if (navA) {
+    state.view = navA.dataset.view;
+    state.page = 1;
+    state.selected.clear();
+    render();
+    return;
+  }
+
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const act = t.dataset.act;
+  const id = t.dataset.id;
+
+  switch (act) {
+
+    /* ---- 资产 ---- */
+    case 'new-asset': openAssetForm(null); break;
+
+    case 'edit-asset': {
+      const a = db.assets.find(x => x.id === id);
+      if (a) openAssetForm(a);
+      break;
+    }
+
+    case 'save-asset': {
+      const root = $('#modalRoot');
+      const data = readForm(root, assetFields());
+      if (!data.name || !data.name.trim()) return toast('请填写资产名称', 'error');
+      data.price = Number(data.price) || 0;
+      data.qty = Number(data.qty) || 1;
+
+      if (id) {
+        const a = db.assets.find(x => x.id === id);
+        if (!a) return;
+        if (data.code && db.assets.some(x => x.id !== id && x.code === data.code))
+          return toast('资产编码已存在', 'error');
+        Object.assign(a, data, { updatedAt: nowISO() });
+        log('编辑资产', `${a.code} ${a.name}`);
+      } else {
+        if (!data.code) data.code = genCode(data.categoryId);
+        if (db.assets.some(x => x.code === data.code))
+          return toast('资产编码已存在', 'error');
+        db.assets.push({
+          id: uid(), ...data,
+          checkAt: null, createdAt: nowISO(), updatedAt: nowISO(),
+        });
+        log('新增资产', `${data.code} ${data.name}`);
+      }
+      saveDB(); closeModal(); render(); toast('保存成功');
+      break;
+    }
+
+    case 'del-asset': {
+      const a = db.assets.find(x => x.id === id);
+      if (!a) return;
+      if (!confirm(`确定删除资产「${a.name}」吗？`)) return;
+      db.assets = db.assets.filter(x => x.id !== id);
+      state.selected.delete(id);
+      log('删除资产', `${a.code} ${a.name}`);
+      saveDB(); render(); toast('已删除');
+      break;
+    }
+
+    case 'batch-del': {
+      if (!state.selected.size) return toast('请先勾选要删除的资产', 'error');
+      if (!confirm(`确定删除选中的 ${state.selected.size} 项资产吗？`)) return;
+      const names = db.assets.filter(a => state.selected.has(a.id)).map(a => a.code).join('、');
+      db.assets = db.assets.filter(a => !state.selected.has(a.id));
+      log('批量删除', `${state.selected.size} 项：${names}`);
+      state.selected.clear();
+      saveDB(); render(); toast('已删除');
+      break;
+    }
+
+    case 'select-one': {
+      if (t.checked) state.selected.add(id); else state.selected.delete(id);
+      updateTable();
+      break;
+    }
+
+    case 'select-all': {
+      const list = filteredAssets();
+      const ps = Math.max(1, Number(db.settings.pageSize) || 10);
+      const start = (state.page - 1) * ps;
+      const rows = list.slice(start, start + ps);
+      if (t.checked) rows.forEach(a => state.selected.add(a.id));
+      else rows.forEach(a => state.selected.delete(a.id));
+      updateTable();
+      break;
+    }
+
+    case 'sort': {
+      const key = t.dataset.key;
+      if (state.sort.key === key) state.sort.dir *= -1;
+      else state.sort = { key, dir: 1 };
+      updateTable();
+      break;
+    }
+
+    case 'page': {
+      state.page = Math.max(1, Number(t.dataset.page) || 1);
+      updateTable();
+      break;
+    }
+
+    /* ---- 分类 ---- */
+    case 'new-cat': openCatForm(null); break;
+    case 'edit-cat': openCatForm(db.categories.find(c => c.id === id)); break;
+    case 'save-cat': {
+      const fields = [
+        { name: 'name', type: 'text' },
+        { name: 'code', type: 'text' },
+        { name: 'usefulLife', type: 'number' },
+        { name: 'residualRate', type: 'number' },
+      ];
+      const d = readForm($('#modalRoot'), fields);
+      if (!d.name.trim()) return toast('请填写分类名称', 'error');
+      d.usefulLife = Math.max(1, Number(d.usefulLife) || 5);
+      d.residualRate = Math.min(1, Math.max(0, Number(d.residualRate) || 0));
+      if (id) {
+        Object.assign(db.categories.find(c => c.id === id), d);
+        log('编辑分类', d.name);
+      } else {
+        db.categories.push({ id: uid(), ...d });
+        log('新增分类', d.name);
+      }
+      saveDB(); closeModal(); render(); toast('保存成功');
+      break;
+    }
+    case 'del-cat': {
+      const c = db.categories.find(x => x.id === id);
+      if (!c) return;
+      const used = db.assets.filter(a => a.categoryId === id).length;
+      if (used) return toast(`该分类下还有 ${used} 项资产，无法删除`, 'error');
+      if (!confirm(`确定删除分类「${c.name}」吗？`)) return;
+      db.categories = db.categories.filter(x => x.id !== id);
+      log('删除分类', c.name);
+      saveDB(); render(); toast('已删除');
+      break;
+    }
+
+    /* ---- 部门 ---- */
+    case 'new-dept': openDeptForm(null); break;
+    case 'edit-dept': openDeptForm(db.departments.find(d => d.id === id)); break;
+    case 'save-dept': {
+      const fields = [{ name: 'name', type: 'text' }, { name: 'manager', type: 'text' }];
+      const d = readForm($('#modalRoot'), fields);
+      if (!d.name.trim()) return toast('请填写部门名称', 'error');
+      if (id) {
+        Object.assign(db.departments.find(x => x.id === id), d);
+        log('编辑部门', d.name);
+      } else {
+        db.departments.push({ id: uid(), ...d });
+        log('新增部门', d.name);
+      }
+      saveDB(); closeModal(); render(); toast('保存成功');
+      break;
+    }
+    case 'del-dept': {
+      const d = db.departments.find(x => x.id === id);
+      if (!d) return;
+      const used = db.assets.filter(a => a.deptId === id).length;
+      if (used) return toast(`该部门下还有 ${used} 项资产，无法删除`, 'error');
+      if (!confirm(`确定删除部门「${d.name}」吗？`)) return;
+      db.departments = db.departments.filter(x => x.id !== id);
+      log('删除部门', d.name);
+      saveDB(); render(); toast('已删除');
+      break;
+    }
+
+    /* ---- 盘点 ---- */
+    case 'toggle-check': {
+      const a = db.assets.find(x => x.id === id);
+      if (!a) return;
+      a.checkAt = a.checkAt ? null : nowISO();
+      a.updatedAt = nowISO();
+      saveDB(); render();
+      break;
+    }
+    case 'check-all': {
+      if (!confirm('确定把所有资产标记为已盘点吗？')) return;
+      const t2 = nowISO();
+      db.assets.forEach(a => { a.checkAt = t2; });
+      log('盘点', `全部资产标记已盘（${db.assets.length} 项）`);
+      saveDB(); render(); toast('已完成');
+      break;
+    }
+    case 'reset-check': {
+      if (!confirm('确定重置所有盘点记录吗？')) return;
+      db.assets.forEach(a => { a.checkAt = null; });
+      log('盘点', '重置盘点记录');
+      saveDB(); render(); toast('已重置');
+      break;
+    }
+
+    /* ---- 导入导出 ---- */
+    case 'export-csv': {
+      const list = filteredAssets();
+      if (!list.length) return toast('没有可导出的数据', 'error');
+      const head = ['资产编码','资产名称','分类','使用部门','状态','规格型号','SN','购入日期',
+        '原值','累计折旧','净值','数量','单位','使用人','存放地点','备注'];
+      const rows = list.map(a => {
+        const d = depInfo(a);
+        return [a.code, a.name, catName(a.categoryId), deptName(a.deptId),
+          (STATUS[a.status] || {}).label || '', a.spec || '', a.sn || '', a.purchaseDate || '',
+          Number(a.price || 0).toFixed(2), d.accDep.toFixed(2), d.net.toFixed(2),
+          a.qty || 1, a.unit || '', a.keeper || '', a.location || '', a.remark || ''];
+      });
+      const csv = [head, ...rows].map(r => r.map(c => {
+        const s = String(c ?? '');
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(',')).join('\r\n');
+      download('\ufeff' + csv, `资产台账_${todayStr()}.csv`, 'text/csv;charset=utf-8');
+      toast('已导出 CSV');
+      break;
+    }
+
+    case 'export-json': {
+      download(JSON.stringify(db, null, 2),
+        `FAMS备份_${todayStr()}.json`, 'application/json');
+      toast('已导出备份');
+      break;
+    }
+
+    case 'import-json': {
+      const inp = $('#importFile');
+      if (!inp) return;
+      inp.value = '';
+      inp.onchange = () => {
+        const file = inp.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.assets)) throw new Error('文件格式不正确');
+            if (!confirm('导入将覆盖当前全部数据，确定继续吗？')) return;
+            db = normalizeDB(data);
+            log('数据恢复', `从文件 ${file.name} 导入`);
+            saveDB(); render(); toast('导入成功');
+          } catch (err) {
+            toast('导入失败：' + err.message, 'error');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      };
+      inp.click();
+      break;
+    }
+
+    case 'reset-db': {
+      if (!confirm('确定清空全部数据并恢复初始示例吗？该操作不可撤销。')) return;
+      db = seedDB();
+      saveDB(); render(); toast('已重置');
+      break;
+    }
+
+    /* ---- 云端同步 ---- */
+    case 'cloud-upload': {
+      const url = ($('#cloudUrl') || {}).value || '';
+      const token = ($('#cloudToken') || {}).value || '';
+      if (!url) return toast('请先填写云端地址', 'error');
+      db.settings.cloudUrl = url;
+      db.settings.cloudToken = token;
+      saveDB();
+      t.disabled = true; t.textContent = '上传中…';
+      try {
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': 'Bearer ' + token } : {}),
+          },
+          body: JSON.stringify(db),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        toast('已上传到云端');
+      } catch (err) {
+        toast('上传失败：' + err.message, 'error');
+      } finally {
+        t.disabled = false; t.textContent = '上传到云端';
+      }
+      break;
+    }
+
+    case 'cloud-download': {
+      const url = ($('#cloudUrl') || {}).value || '';
+      const token = ($('#cloudToken') || {}).value || '';
+      if (!url) return toast('请先填写云端地址', 'error');
+      db.settings.cloudUrl = url;
+      db.settings.cloudToken = token;
+      saveDB();
+      t.disabled = true; t.textContent = '下载中…';
+      try {
+        const res = await fetch(url, {
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        const data = (json && json.data && Array.isArray(json.data.assets)) ? json.data : json;
+        if (!data || !Array.isArray(data.assets)) throw new Error('返回数据格式不正确');
+        if (!confirm('下载将覆盖本地全部数据，确定继续吗？')) return;
+        db = normalizeDB(data);
+        log('云端同步', '从云端下载数据');
+        saveDB(); render(); toast('已从云端下载');
+      } catch (err) {
+        toast('下载失败：' + err.message, 'error');
+      } finally {
+        t.disabled = false; t.textContent = '从云端下载';
+      }
+      break;
+    }
+
+    case 'close-modal': closeModal(); break;
+  }
+});
+
+/* 每页条数变更 */
+document.addEventListener('change', e => {
+  if (e.target.id === 'setPageSize') {
+    db.settings.pageSize = Number(e.target.value) || 10;
+    saveDB(); toast('已保存');
+  }
+});
+
+/* ESC 关闭弹窗 */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+/* ---------------- 启动 ---------------- */
+render();
+</script>
+</body>
+</html>
